@@ -1,0 +1,23 @@
+.build/
+dist/
+__pycache__/
+.DS_Store
+xcuserdata/
+build/
+DerivedData/
+*.xcuserstate
+*.pyc
+.env*
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.jsonl
+snapshot.json
+widget-status.txt
+# Local-only legacy previews, project generators and machine-specific repair scripts
+/Package.swift
+/project.yml
+/scripts/build.sh
+/scripts/generate_project.py
+/scripts/repair-widgets.sh
+/scripts/LayoutPreview.swift

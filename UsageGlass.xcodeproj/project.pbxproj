@@ -1,0 +1,385 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0B2E75065E367DEF9DABD5C2 /* Widget/UsageWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44E631F9E5B4452AA89C48D7 /* Widget/UsageWidget.swift */; };
+		265BC4FD28C528304F1AC67C /* UsageGlassWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = F279CC7F9C32B0AF2C020B9C /* UsageGlassWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2F73BAA5D2E72268DF672F31 /* Sources/UsageGlass/Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3579B08CEAED2EBC029FE19E /* Sources/UsageGlass/Model.swift */; };
+		43249821C4A323FA8C9E2F12 /* Sources/UsageGlass/Card.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5122E3A734C759E5DD556CAD /* Sources/UsageGlass/Card.swift */; };
+		65FB60D673283E89D8639FE2 /* Sources/UsageGlass/Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3579B08CEAED2EBC029FE19E /* Sources/UsageGlass/Model.swift */; };
+		7F087A8719D084D4E30D1F61 /* Sources/UsageGlass/App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59A2FF55C261B96D0E7781C9 /* Sources/UsageGlass/App.swift */; };
+		8253DD82975328C93606CC21 /* Sources/UsageGlass/Card.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5122E3A734C759E5DD556CAD /* Sources/UsageGlass/Card.swift */; };
+		F95BE985F9E11EB6CD42621D /* scripts/fetch_usage.py in Resources */ = {isa = PBXBuildFile; fileRef = BCA0884A28C22B82B92CCBE5 /* scripts/fetch_usage.py */; };
+		A95BE985F9E11EB6CD426211 /* Codex.svg in Resources */ = {isa = PBXBuildFile; fileRef = CCA0884A28C22B82B92CCBE1 /* Codex.svg */; };
+		A95BE985F9E11EB6CD426210 /* UsageGlass.icns in Resources */ = {isa = PBXBuildFile; fileRef = CCA0884A28C22B82B92CCBE0 /* UsageGlass.icns */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D799BAE6088A90139B415FCC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5EE42F2E32BE1CF287E9A672;
+			remoteInfo = UsageGlassWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		CFFF27C96089B93150F3553B /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				265BC4FD28C528304F1AC67C /* UsageGlassWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		3579B08CEAED2EBC029FE19E /* Sources/UsageGlass/Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/UsageGlass/Model.swift; sourceTree = "<group>"; };
+		44E631F9E5B4452AA89C48D7 /* Widget/UsageWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Widget/UsageWidget.swift; sourceTree = "<group>"; };
+		5122E3A734C759E5DD556CAD /* Sources/UsageGlass/Card.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/UsageGlass/Card.swift; sourceTree = "<group>"; };
+		59A2FF55C261B96D0E7781C9 /* Sources/UsageGlass/App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/UsageGlass/App.swift; sourceTree = "<group>"; };
+		7FCB959EB42EB5EDE7CEA71A /* UsageGlass.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UsageGlass.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BCA0884A28C22B82B92CCBE5 /* scripts/fetch_usage.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = scripts/fetch_usage.py; sourceTree = "<group>"; };
+		CCA0884A28C22B82B92CCBE1 /* Codex.svg */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = Codex.svg; sourceTree = "<group>"; };
+		CCA0884A28C22B82B92CCBE0 /* UsageGlass.icns */ = {isa = PBXFileReference; lastKnownFileType = file.icns; path = UsageGlass.icns; sourceTree = "<group>"; };
+		F279CC7F9C32B0AF2C020B9C /* UsageGlassWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = UsageGlassWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		12384B5908BE5FE5B3301CEE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D996082BD33C0C3D6550D124 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B28B7AF69320201D1CF206EB = {
+			isa = PBXGroup;
+			children = (
+				59A2FF55C261B96D0E7781C9 /* Sources/UsageGlass/App.swift */,
+				5122E3A734C759E5DD556CAD /* Sources/UsageGlass/Card.swift */,
+				3579B08CEAED2EBC029FE19E /* Sources/UsageGlass/Model.swift */,
+				44E631F9E5B4452AA89C48D7 /* Widget/UsageWidget.swift */,
+				BCA0884A28C22B82B92CCBE5 /* scripts/fetch_usage.py */,
+				CCA0884A28C22B82B92CCBE1 /* Codex.svg */,
+				CCA0884A28C22B82B92CCBE0 /* UsageGlass.icns */,
+				FBDC4F23F93125BBEEAE800C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FBDC4F23F93125BBEEAE800C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7FCB959EB42EB5EDE7CEA71A /* UsageGlass.app */,
+				F279CC7F9C32B0AF2C020B9C /* UsageGlassWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4F6027D858B72CC70E5CC8E9 /* UsageGlass */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F37922C48DA5978D02C9E50E /* Build configuration list for PBXNativeTarget "UsageGlass" */;
+			buildPhases = (
+				905DB04043B7311D06A28734 /* Sources */,
+				12384B5908BE5FE5B3301CEE /* Frameworks */,
+				0189424A5A60FED329FA868E /* Resources */,
+				CFFF27C96089B93150F3553B /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DE58E2B17C19600779694943 /* PBXTargetDependency */,
+			);
+			name = UsageGlass;
+			productName = UsageGlass;
+			productReference = 7FCB959EB42EB5EDE7CEA71A /* UsageGlass.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5EE42F2E32BE1CF287E9A672 /* UsageGlassWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9ED0E5B5BC01E6B082EFBF74 /* Build configuration list for PBXNativeTarget "UsageGlassWidget" */;
+			buildPhases = (
+				1930B20A5AA38F23C252868F /* Sources */,
+				D996082BD33C0C3D6550D124 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UsageGlassWidget;
+			productName = UsageGlassWidget;
+			productReference = F279CC7F9C32B0AF2C020B9C /* UsageGlassWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "UsageGlass" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = B28B7AF69320201D1CF206EB;
+			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4F6027D858B72CC70E5CC8E9 /* UsageGlass */,
+				5EE42F2E32BE1CF287E9A672 /* UsageGlassWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0189424A5A60FED329FA868E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F95BE985F9E11EB6CD42621D /* scripts/fetch_usage.py in Resources */,
+				A95BE985F9E11EB6CD426211 /* Codex.svg in Resources */,
+				A95BE985F9E11EB6CD426210 /* UsageGlass.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1930B20A5AA38F23C252868F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0B2E75065E367DEF9DABD5C2 /* Widget/UsageWidget.swift in Sources */,
+				43249821C4A323FA8C9E2F12 /* Sources/UsageGlass/Card.swift in Sources */,
+				2F73BAA5D2E72268DF672F31 /* Sources/UsageGlass/Model.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		905DB04043B7311D06A28734 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7F087A8719D084D4E30D1F61 /* Sources/UsageGlass/App.swift in Sources */,
+				8253DD82975328C93606CC21 /* Sources/UsageGlass/Card.swift in Sources */,
+				65FB60D673283E89D8639FE2 /* Sources/UsageGlass/Model.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		DE58E2B17C19600779694943 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5EE42F2E32BE1CF287E9A672 /* UsageGlassWidget */;
+			targetProxy = D799BAE6088A90139B415FCC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5A8C91857F674E16E2724F47 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_ENTITLEMENTS = App.entitlements;
+                INFOPLIST_FILE = App-Info.plist;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEVELOPMENT_TEAM = BQ75P6376H;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+                REGISTER_APP_WITH_LAUNCH_SERVICES = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				INFOPLIST_KEY_CFBundleDisplayName = "UsageGlass Next";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.usageglass.next;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		89E1FD6268CC0F221A2BE178 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8EEBAB68363C2B0DAE00DB30 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEVELOPMENT_TEAM = BQ75P6376H;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+                REGISTER_APP_WITH_LAUNCH_SERVICES = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				INFOPLIST_KEY_CFBundleDisplayName = "UsageGlass Next";
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.usageglass.next.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9B3B545F8CBA1ACB550689D3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEVELOPMENT_TEAM = BQ75P6376H;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+                REGISTER_APP_WITH_LAUNCH_SERVICES = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				INFOPLIST_KEY_CFBundleDisplayName = "UsageGlass Next";
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.usageglass.next.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		E6DE6C99132752C914FEF632 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		E9B2E96ABC5F6856F2BE79CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_ENTITLEMENTS = App.entitlements;
+                INFOPLIST_FILE = App-Info.plist;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEVELOPMENT_TEAM = BQ75P6376H;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+                REGISTER_APP_WITH_LAUNCH_SERVICES = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				INFOPLIST_KEY_CFBundleDisplayName = "UsageGlass Next";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.usageglass.next;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "UsageGlass" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89E1FD6268CC0F221A2BE178 /* Debug */,
+				E6DE6C99132752C914FEF632 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9ED0E5B5BC01E6B082EFBF74 /* Build configuration list for PBXNativeTarget "UsageGlassWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8EEBAB68363C2B0DAE00DB30 /* Debug */,
+				9B3B545F8CBA1ACB550689D3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F37922C48DA5978D02C9E50E /* Build configuration list for PBXNativeTarget "UsageGlass" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9B2E96ABC5F6856F2BE79CF /* Debug */,
+				5A8C91857F674E16E2724F47 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
