@@ -75,3 +75,46 @@ enum Storage {
   try data.write(to: directory().appendingPathComponent("snapshot.json"), options: .atomic)
  }
 }
+
+enum SyncPolicy {
+ static func retryDelay(_ attempt: Int) -> Int? {
+  [0: 15, 1: 60][attempt]
+ }
+ static func stale(_ timestamp: Date?, minutes: Int, now: Date = Date()) -> Bool {
+  guard let timestamp else { return true }
+  return now.timeIntervalSince(timestamp) >= Double(minutes * 60)
+ }
+ static func label(_ snapshot: Snapshot, mode: String) -> String {
+  func value(_ duration: Int) -> String {
+   guard let n = snapshot.quotas.first(where: { $0.windowMinutes == duration })?.remaining else { return "—" }
+   return "\(Int(n.rounded()))%"
+  }
+  switch mode {
+  case "仅图标": return ""
+  case "每周": return value(10080)
+  case "双额度": return value(300) + " · " + value(10080)
+  default: return value(300)
+  }
+ }
+}
+
+struct AlertState: Codable {
+ var cycle: Date?
+ var level = 0
+ var low = false
+ mutating func update(_ remaining: Double, reset: Date?, warning: Int, critical: Int) -> String? {
+  if reset != cycle, let reset {
+   cycle = reset
+   level = 0
+  }
+  let next = remaining <= Double(critical) ? 2 : remaining <= Double(warning) ? 1 : 0
+  if next == 0 {
+   defer { low = false; level = 0 }
+   return low ? "额度已恢复" : nil
+  }
+  low = true
+  guard next > level else { return nil }
+  level = next
+  return next == 2 ? "额度即将用尽" : "额度较低"
+ }
+}

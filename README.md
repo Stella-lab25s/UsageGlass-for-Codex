@@ -31,3 +31,17 @@
 python3 -m unittest discover -s Tests
 xcodebuild -project UsageGlass.xcodeproj -target UsageGlass -configuration Release CODE_SIGNING_ALLOWED=NO build
 ```
+
+## 偏好设置与后台行为
+
+按 ⌘, 打开偏好设置。菜单栏默认显示 5 小时剩余百分比，也可选择每周、双额度（5 小时在前）或仅图标。额度提醒默认关闭，首次打开时需允许 macOS 通知。两个周期分别在剩余 20% 和 10% 时提醒，阈值可调。回升至第一档以上时发送恢复通知。
+
+Mac 唤醒时如数据过期或上次同步失败，将补刷新。同步失败分别等待 15 秒和 60 秒重试，重试只读取额度，绝不重发额度重置操作。
+
+本机 Token 增量索引在 `~/Library/Caches/local.usageglass.next/activity-v1.json`。索引保存文件指纹、读取位置、时间和计数，不保存对话正文。删除缓存后下次全量重建。
+
+运行 Swift 策略测试可使用以下命令。
+
+```sh
+swiftc Sources/UsageGlass/Model.swift Tests/PolicyTests.swift -o .build-policy-test && ./.build-policy-test && rm .build-policy-test
+```

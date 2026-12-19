@@ -1,9 +1,80 @@
+import UserNotifications
+private extension Int {
+ func nonzero(_ fallback: Int) -> Int { self == 0 ? fallback : self }
+}
+private let pages = ["用量概览","Token 活动","偏好设置"]
+private struct MenuQuota: View {
+ @ObservedObject var store: UsageStore
+ var body: some View {
+  let text = SyncPolicy.label(store.snapshot,mode:store.menuMode)
+  HStack(spacing:3) {
+   Image(systemName: store.error == nil ? "chart.bar" : "exclamationmark.triangle")
+   if !text.isEmpty { Text(text).monospacedDigit() }
+  }.help("Codex 剩余额度 · " + store.menuMode)
+ }
+}
 import Charts
 import SwiftUI
 import AppKit
 import WidgetKit
 @MainActor final class UsageStore: ObservableObject {
- @Published var activityPage = false
+ @Published var menuMode = UserDefaults.standard.string(forKey:"menuMode") ?? "5 小时" {
+  didSet { UserDefaults.standard.set(menuMode, forKey:"menuMode") }
+ }
+ @Published var alerts = UserDefaults.standard.bool(forKey:"alerts") {
+  didSet { UserDefaults.standard.set(alerts, forKey:"alerts") }
+ }
+ @Published var notificationNote = ""
+ @Published var warning = UserDefaults.standard.integer(forKey:"warnAt").nonzero(20) {
+  didSet { UserDefaults.standard.set(warning, forKey:"warnAt") }
+ }
+ @Published var critical = UserDefaults.standard.integer(forKey:"criticalAt").nonzero(10) {
+  didSet { UserDefaults.standard.set(critical, forKey:"criticalAt") }
+ }
+ func setAlerts(_ enabled: Bool) {
+  alerts = enabled
+  notificationNote = ""
+  guard enabled else { return }
+  Task {
+   do {
+    let granted = try await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound])
+    guard alerts else { return }
+    if !granted {
+     alerts = false
+     notificationNote = "请在系统设置的通知中允许 UsageGlass 发送通知。"
+    } else { notify(snapshot) }
+   } catch { alerts = false; notificationNote = error.localizedDescription }
+  }
+ }
+ func notify(_ data: Snapshot) {
+  guard alerts, !SyncPolicy.stale(data.updated,minutes: minutes*2) else { return }
+  let defaults = UserDefaults.standard
+  for q in data.quotas {
+   guard let duration = q.windowMinutes, let value = q.remaining else { continue }
+   let key = "alert-state-\(duration)"
+   var state = defaults.data(forKey:key).flatMap { try? JSONDecoder().decode(AlertState.self,from:$0) } ?? AlertState()
+   let event = state.update(value, reset:q.reset, warning:warning, critical:critical)
+   defaults.set(try? JSONEncoder().encode(state),forKey:key)
+   guard let event else { continue }
+   let content = UNMutableNotificationContent()
+   content.title = (duration == 300 ? "5 小时" : "每周") + event
+   content.body = "Codex 当前剩余 \(Int(value.rounded()))%"
+   content.sound = .default
+   UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:key, content:content, trigger:nil)) { error in
+    if let error { Task { @MainActor in self.notificationNote = error.localizedDescription } }
+   }
+  }
+ }
+ var retry: Task<Void,Never>?
+ var queued = false
+ @Published var retryAt: Date?
+ @objc func woke(_ note: Notification) {
+  if SyncPolicy.stale(snapshot.updated,minutes:minutes) || error != nil {
+   schedule()
+   refresh()
+  }
+ }
+ @Published var activityPage = 0
  @Published var daily: [String:Int]?
  @Published var profileEmail: String?
  @Published var theme = UserDefaults.standard.string(forKey: "uiTheme") ?? "跟随系统" {
@@ -35,14 +106,21 @@ import WidgetKit
  }
  @Published var history: [Snapshot] = []
  var timer: Timer?
- init() { if snapshot.updated != nil { history = [snapshot] }; schedule() }
+ init() { if snapshot.updated != nil { history = [snapshot] }; schedule(); NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(woke(_:)), name: NSWorkspace.didWakeNotification, object: nil) }
  func schedule() { timer?.invalidate(); timer = Timer.scheduledTimer(withTimeInterval: Double(minutes * 60), repeats: true) { [weak self] _ in Task { @MainActor in self?.refresh() } } }
- func refresh(resetCredit: ResetCredit? = nil) {
-  guard !refreshing else { return }; refreshing = true; error = nil
+ func refresh(resetCredit: ResetCredit? = nil, attempt:Int = 0) {
+  guard !refreshing else {
+   if resetCredit == nil { queued = true }
+   else { error = "正在同步，请稍后再次确认重置。" }
+   return
+  }
+  retry?.cancel()
+  retryAt = nil
+  refreshing = true; error = nil
   let binary = self.binary
   if let credit = resetCredit, lastResetID != credit.id || resetRequestKey == nil { resetRequestKey = UUID().uuidString; lastResetID = credit.id }
   let requestKey = resetRequestKey
-  Task {
+  Task { [self] in
    do {
     let data = try await Task.detached { () throws -> Data in
      let process = Process(); let output = Pipe(); let errors = Pipe()
@@ -58,17 +136,30 @@ import WidgetKit
      guard process.terminationStatus == 0 else { throw NSError(domain: "Sync", code: 1, userInfo: [NSLocalizedDescriptionKey: String(data: message, encoding: .utf8) ?? "Sync failed"]) }
      return data
     }.value
-    self.daily = (try? JSONSerialization.jsonObject(with: data) as? [String:Any])?["activity"] as? [String:Int]
-    profileEmail = (try? JSONSerialization.jsonObject(with: data) as? [String:Any])?["profileEmail"] as? String
+    let details = try JSONSerialization.jsonObject(with: data) as? [String:Any]
     var fresh = try JSONDecoder().decode(Snapshot.self, from: data)
     fresh.refreshMinutes = minutes
     try Storage.save(fresh)
+    daily = details?["activity"] as? [String:Int]
+    profileEmail = details?["profileEmail"] as? String
     snapshot = fresh
+    notify(fresh)
     demo = false
     history = Array(([snapshot] + history.filter { $0.updated != snapshot.updated }).prefix(12)); WidgetCenter.shared.reloadTimelines(ofKind: "UsageGlass.Next")
     if resetCredit != nil { resetRequestKey = nil; lastResetID = nil }
-   } catch { self.error = error.localizedDescription }
+   } catch {
+    self.error = (resetCredit == nil ? "" : "重置结果待核实，请先查看最新额度。") + error.localizedDescription
+    if let delay = SyncPolicy.retryDelay(attempt), !queued {
+     retryAt = Date().addingTimeInterval(Double(delay))
+     retry = Task { [weak self] in
+      do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+      guard !Task.isCancelled else { return }
+      self?.refresh(attempt: attempt + 1)
+     }
+    }
+   }
    refreshing = false
+   if queued { queued = false; refresh() }
   }
  }
 }
@@ -115,14 +206,15 @@ final class PanelWindow: UsageWindow {
  }
  override var canBecomeKey: Bool { true }
 }
-@MainActor final class PanelController: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor final class PanelController: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
+ nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner,.sound] }
  let store = UsageStore()
  var panel: NSWindow?
- func applicationDidFinishLaunching(_ notification: Notification) { store.applyTheme(); UserDefaults.standard.set(false, forKey: "AppleMenuBarVisibleInFullscreen"); store.refresh() }
+ func applicationDidFinishLaunching(_ notification: Notification) { UNUserNotificationCenter.current().delegate = self; store.applyTheme(); UserDefaults.standard.set(false, forKey: "AppleMenuBarVisibleInFullscreen"); store.refresh() }
  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { if preferences?.isMiniaturized == true { openSettings() }; return true }
  func application(_ application: NSApplication, open urls: [URL]) {
   for url in urls where url.scheme == "usageglass" {
-   if ["settings","resets"].contains(url.host ?? "") { store.activityPage = false; openSettings() }
+   if ["settings","resets"].contains(url.host ?? "") { store.activityPage = 0; openSettings() }
    if url.host == "refresh" { store.refresh() }
   }
  }
@@ -176,7 +268,7 @@ final class PanelWindow: UsageWindow {
 @main struct UsageGlassApp: App {
  @NSApplicationDelegateAdaptor(PanelController.self) var controller
  var body: some Scene {
-  MenuBarExtra("Codex Usage", systemImage: "chart.bar") {
+  MenuBarExtra {
    Button("显示面板") { controller.show() }
    Button("隐藏面板") { controller.panel?.orderOut(nil) }
    Button("移回屏幕中央") { controller.show(); controller.panel?.center() }
@@ -185,7 +277,7 @@ final class PanelWindow: UsageWindow {
    PageLinks(store: controller.store, show: controller.openSettings)
    Divider()
    Button("退出") { NSApp.terminate(nil) }
-  }.commands {
+  } label: { MenuQuota(store: controller.store) }.commands {
    CommandMenu("用量") {
     PageLinks(store: controller.store, show: controller.openSettings)
     Button("立即刷新") { controller.store.refresh() }.keyboardShortcut("r")
@@ -286,11 +378,11 @@ struct StandaloneSettings: View {
      Button("完成") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w").buttonStyle(.borderedProminent).tint(mint)
     }.padding(.horizontal, geo.size.width < 600 ? 12 : 26).frame(height: 62).background(.regularMaterial)
     ZStack {
-     ForEach([false,true], id: \.self) { activity in
+     ForEach(0..<3, id: \.self) { activity in
       let active = store.activityPage == activity
       page(activity, width: geo.size.width)
        .opacity(active ? 1 : 0)
-       .offset(x: active || reducePageMotion ? 0 : (activity ? 12 : -12))
+       .offset(x: active || reducePageMotion ? 0 : (activity > store.activityPage ? 12 : -12))
        .allowsHitTesting(active)
        .accessibilityHidden(!active)
        .animation(reducePageMotion ? nil : .smooth(duration: 0.23), value: active)
@@ -310,26 +402,24 @@ struct StandaloneSettings: View {
    .task { store.inspectWidgets() }
  }
  @Environment(\.accessibilityReduceMotion) private var reducePageMotion
- private func page(_ activity: Bool, width: CGFloat) -> some View {
+ private func page(_ activity: Int, width: CGFloat) -> some View {
     ScrollView {
      VStack(alignment: .leading, spacing: 24) {
       VStack(alignment: .leading, spacing: 7) {
        Greeting()
        HStack(alignment: .center, spacing: 8) {
        Image(nsImage: Self.logo).resizable().scaledToFit().frame(width: 34, height: 34).foregroundStyle(.primary).accessibilityLabel("Codex")
-       Text(activity ? "Token 活动" : "用量概览").font(.system(size: 26, weight: .bold)).fixedSize()
+       Text(pages[activity]).font(.system(size: 26, weight: .bold)).fixedSize()
        Spacer()
        Text(store.snapshot.updated.map { "上次刷新 " + stamp($0, "M月d日 HH:mm:ss") } ?? "尚未同步").foregroundStyle(.secondary).monospacedDigit()
       }
       }
       if let error = store.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
-      if activity {
+      if let next = store.retryAt { Text("预计重试 " + stamp(next, "HH:mm:ss")).foregroundStyle(.secondary) }
+      if activity == 1 {
        ActivityPage(days: store.daily).equatable()
       } else {
-      let wide = width >= 860
-      let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 20))
-      layout {
-       VStack(spacing: 20) {
+      if activity == 0 {
         block("剩余额度", "gauge.with.dots.needle.67percent") {
          quota(300, "5 小时", mint)
          Divider()
@@ -346,8 +436,29 @@ struct StandaloneSettings: View {
          }
         }
         resets
+        records
+      } else {
+       let layout = width >= 860 ? AnyLayout(HStackLayout(alignment:.top,spacing:24)) : AnyLayout(VStackLayout(spacing:20))
+       layout {
+       VStack(spacing:20) {
+        block("外观与菜单栏", "menubar.rectangle") {
+         Picker("界面外观",selection:$store.theme) {
+          ForEach(["跟随系统","浅色","深色"],id: \.self) { Text($0).tag($0) }
+         }
+         Picker("菜单栏剩余",selection:$store.menuMode) {
+          ForEach(["5 小时","每周","双额度","仅图标"],id: \.self) { Text($0).tag($0) }
+         }
+         Text("双额度按 5 小时、每周的顺序显示。").foregroundStyle(.secondary)
+        }
+        block("额度提醒","bell") {
+         Toggle("低额度与恢复通知",isOn:Binding(get:{store.alerts},set:store.setAlerts)).toggleStyle(.switch)
+         Stepper("低额度提醒  \(store.warning)%",value:$store.warning,in:(store.critical+5)...90,step:5)
+         Stepper("紧急提醒  \(store.critical)%",value:$store.critical,in:5...(store.warning-5),step:5)
+         Text("两个周期独立提醒，剩余额度回升至低额度阈值以上时通知。").foregroundStyle(.secondary)
+         if !store.notificationNote.isEmpty { Text(store.notificationNote).foregroundStyle(.orange) }
+        }
        }
-       VStack(spacing: 20) {
+       VStack(spacing:20) {
         block("自动刷新", "arrow.triangle.2.circlepath") {
          Picker("刷新间隔", selection: $store.minutes) {
           ForEach([5,15,30,60], id: \.self) { Text("\($0) 分钟").tag($0) }
@@ -389,7 +500,7 @@ struct StandaloneSettings: View {
         }
        }
       }
-      records
+      }
       }
      }.frame(maxWidth: 1320).padding(width < 600 ? 18 : 36).frame(maxWidth: .infinity)
     }.contentMargins(.top, 48, for: .scrollContent).mask {
@@ -511,13 +622,13 @@ private struct PageLinks: View {
  @ObservedObject var store: UsageStore
  let show: () -> Void
  var body: some View {
-  ForEach([false,true], id: \.self) { page in
+  ForEach(0..<3, id: \.self) { page in
    Button {
     store.activityPage = page
     show()
    } label: {
-    Label(page ? "Token 活动" : "用量概览", systemImage: store.activityPage == page ? "checkmark" : (page ? "calendar" : "gauge.medium"))
-   }.keyboardShortcut(page ? "4" : "1")
+    Label(pages[page], systemImage: store.activityPage == page ? "checkmark" : ["gauge.medium","calendar","gearshape"][page])
+   }.keyboardShortcut([KeyEquivalent("1"),KeyEquivalent("4"),KeyEquivalent(",")][page])
   }
  }
 }
@@ -701,17 +812,17 @@ private struct AnimatedCells: View, Animatable {
 }
 
 private struct GlassPageChoices: View {
- @Binding var activity: Bool
+ @Binding var activity: Int
  private let tabWidth: CGFloat = 108
  private let gap: CGFloat = 5
  @Environment(\.accessibilityReduceMotion) private var reduceMotion
- @State private var hovering: Bool?
+ @State private var hovering: Int?
  var body: some View {
   HStack(spacing: gap) {
-   ForEach([false, true], id: \.self) { page in
+   ForEach(0..<3, id: \.self) { page in
     let selected = activity == page
     Button { activity = page } label: {
-     Text(page ? "Token 活动" : "用量概览")
+     Text(pages[page])
       .font(.system(size: 13, weight: selected ? .semibold : .medium))
       .foregroundStyle(selected || hovering == page ? Color.primary : Color.secondary)
       .frame(width: tabWidth, height: 34)
@@ -733,7 +844,7 @@ private struct GlassPageChoices: View {
    Capsule().fill(.clear)
     .frame(width: tabWidth, height: 34)
     .glassEffect(.regular.tint(Color.mint.opacity(0.18)), in: Capsule())
-    .offset(x: activity ? tabWidth + gap : 0)
+    .offset(x: CGFloat(activity) * (tabWidth + gap))
     .allowsHitTesting(false)
   }
   .animation(reduceMotion ? nil : .smooth(duration: 0.31), value: activity)

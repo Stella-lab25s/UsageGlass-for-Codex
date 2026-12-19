@@ -28,31 +28,78 @@ def normalize(account, result):
             "credits": str(balance) if balance is not None else None,
             "quotas": [quota(300, "5 小时"), quota(10080, "本周")]}
 
-def activity():
-    import datetime, pathlib
-    days = {}
-    seen = set()
+def activity(home=None, cache=None):
+    """Cache complete lines only. No message content or account identifiers."""
+    import datetime, pathlib, hashlib
+    home = pathlib.Path(home or pathlib.Path.home())
+    cache = cache or home/"Library/Caches/local.usageglass.next/activity-v1.json"
+    try:
+        old = json.loads(cache.read_bytes())
+        if not isinstance(old, dict):
+            old = {}
+    except (OSError, ValueError):
+        old = {}
+    current, days, seen = {}, {}, set()
     for folder in ("sessions", "archived_sessions"):
-        for path in (pathlib.Path.home()/".codex"/folder).rglob("rollout-*.jsonl"):
-            if path.is_symlink(): continue
-            prev = 0
-            with path.open("rb") as stream:
+        for path in sorted((home/".codex"/folder).rglob("rollout-*.jsonl")):
+            if path.is_symlink():
+                continue
+            key = hashlib.sha256(str(path).encode()).hexdigest()
+            try:
+                stream = path.open("rb")
+            except FileNotFoundError:
+                continue
+            with stream:
+                stat = os.fstat(stream.fileno())
+                state = old.get(key, {})
+                try:
+                    offset, prev, events = state["pos"], state["prev"], state["events"]
+                    if (state["inode"] != stat.st_ino or not 0 <= offset <= stat.st_size
+                            or not isinstance(prev, int) or not isinstance(events, list)
+                            or (stat.st_size == offset and state["mtime"] != stat.st_mtime_ns)):
+                        raise ValueError
+                    stream.seek(max(0, offset-256))
+                    if hashlib.sha256(stream.read(min(offset,256))).hexdigest() != state["tail"]:
+                        raise ValueError
+                except (TypeError, ValueError, KeyError):
+                    offset, prev, events = 0, 0, []
+                stream.seek(offset)
                 for line in stream:
-                    if b'"token_count"' not in line[:400]: continue
+                    if not line.endswith(b"\n"):
+                        break
+                    offset += len(line)
+                    if b'"token_count"' not in line[:400]:
+                        continue
                     try:
-                        event=json.loads(line)
-                        payload=event["payload"]
-                        if event["type"]!="event_msg" or payload.get("type")!="token_count": continue
-                        info=payload.get("info") or {}
-                        total=int(info["total_token_usage"]["total_tokens"])
-                        diff=total-prev
-                        prev=total
-                        key=(event["timestamp"],total)
-                        if diff<=0 or key in seen: continue
-                        seen.add(key)
-                        date=datetime.datetime.fromisoformat(key[0].replace("Z","+00:00")).astimezone().date().isoformat()
-                        days[date]=days.get(date,0)+diff
-                    except (KeyError,TypeError,ValueError,AttributeError): continue
+                        obj = json.loads(line)
+                        payload = obj["payload"]
+                        if obj["type"] != "event_msg" or payload["type"] != "token_count":
+                            continue
+                        total = int(payload["info"]["total_token_usage"]["total_tokens"])
+                        ts = datetime.datetime.fromisoformat(obj["timestamp"].replace("Z","+00:00")).timestamp()
+                        if total > prev:
+                            events.append([ts, total, total-prev])
+                        prev = total
+                    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+                        continue
+                stream.seek(max(0, offset-256))
+                tail = hashlib.sha256(stream.read(min(offset,256))).hexdigest()
+                current[key] = dict(inode=stat.st_ino, mtime=stat.st_mtime_ns,
+                                    pos=offset, prev=prev, events=events, tail=tail)
+                for ts, total, diff in events:
+                    if (ts,total) in seen:
+                        continue
+                    seen.add((ts,total))
+                    date = datetime.datetime.fromtimestamp(ts).date().isoformat()
+                    days[date] = days.get(date,0) + diff
+    if current != old:
+        try:
+            cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with tempfile.NamedTemporaryFile(mode="w", dir=cache.parent, delete=False) as out:
+                json.dump(current, out, separators=(",",":"))
+            os.replace(out.name, cache)
+        except OSError:
+            pass
     return days
 
 def fetch(binary, reset_credit=None, idempotency_key=None):
@@ -101,7 +148,7 @@ def fetch(binary, reset_credit=None, idempotency_key=None):
         if "--profile" in sys.argv:
             result["profileEmail"] = account.get("email")
             try: result["activity"] = activity()
-            except OSError: pass
+            except (OSError, TypeError, ValueError, OverflowError): pass
         return result
     finally:
         selector.close()
